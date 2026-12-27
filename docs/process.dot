@@ -1,0 +1,30 @@
+digraph Workflow {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=.3, nodesep=.4, ranksep=.6, label="Сценарий заявки №853933 (предлагаемые статусы)", labelloc=t, fontsize=21];
+  node [fontname="DejaVu Sans", shape=box, style="rounded,filled", fillcolor="#F2F6FA", color="#8DA1B3", fontsize=12, margin=".18,.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#64748B", arrowsize=.65];
+  received [label="Заявка получена"];
+  matching [label="Подбираем товары\n(позиции: Подбираем → Подобран)"];
+  choice [label="Нужно ваше решение\n(часть товаров недоступна)", fillcolor="#FFF1D6", color="#C68A2B"];
+  accept [label="Продолжить с доступными\nпозициями", fillcolor="#E7F4EB"];
+  cancel [label="Заявка отменена", fillcolor="#FCE5E5"];
+  offer [label="Предложение готово\n(состав и сумма определены)", fillcolor="#E7F4EB"];
+  invoice [label="Ожидаем оплату\n(оплата — отдельный статус)"];
+  procure [label="Заказываем у поставщиков\n(позиции: Заказан)"];
+  received_goods [label="Товары получены от поставщиков\n(позиции: Получен)"];
+  ready [label="Готово к передаче покупателю"];
+  done [label="Заказ завершён\n(позиции: Передан покупателю)", fillcolor="#E7F4EB"];
+  received -> matching;
+  matching -> matching [label="Не все подобраны", color="#A0AEC0"];
+  matching -> offer [label="Все подобраны"];
+  matching -> choice [label="Подобрать не удалось"];
+  choice -> accept [label="Согласен на часть"];
+  choice -> cancel [label="Отменить всё"];
+  accept -> offer;
+  offer -> invoice [label="Счёт согласован"];
+  invoice -> procure [label="Оплата подтверждена"];
+  procure -> received_goods [label="Поставка"];
+  procure -> choice [label="Отказ поставщика\n(пересмотр состава)", constraint=false];
+  received_goods -> ready;
+  ready -> done [label="Передано клиенту"];
+  subgraph cluster_note { label="Примечание: учебный PDF доступен, но не означает, что сумма окончательна"; fontname="DejaVu Sans"; fontsize=10; color="#FFFFFF"; }
+}
