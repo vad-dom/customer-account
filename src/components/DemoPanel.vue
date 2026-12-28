@@ -1,3 +1,60 @@
+<script setup lang="ts">
+import { scenarios } from '../data/scenarios'
+import type { ScenarioId } from '../data/scenarios'
+import { computed, ref, watch } from 'vue'
+import type { OrderState, OrderEvent } from '../domain/types'
+import { getAvailableDemoEvents } from '../data/demo-events'
+
+const props = defineProps<{
+  scenario: ScenarioId
+  order: OrderState
+}>()
+
+const emit = defineEmits<{
+  'select-scenario': [id: ScenarioId]
+  'apply-event': [event: OrderEvent]
+  reset: []
+}>()
+
+function onScenarioChange(event: Event) {
+  const target = event.target as HTMLSelectElement
+  const selected = scenarios.find(
+    (scenario) => scenario.id === target.value,
+  )
+
+  if (selected) {
+    emit('select-scenario', selected.id)
+  }
+}
+
+const availableEvents = computed(() =>
+  getAvailableDemoEvents(props.order),
+)
+
+const selectedEventId = ref('')
+
+const selectedEvent = computed(() =>
+  availableEvents.value.find(
+    (option) => option.id === selectedEventId.value,
+  ),
+)
+
+watch(
+  () => props.order,
+  () => {
+    selectedEventId.value = ''
+  },
+)
+
+function executeEvent() {
+  if (!selectedEvent.value) {
+    return
+  }
+
+  emit('apply-event', selectedEvent.value.event)
+  selectedEventId.value = ''
+}
+</script>
 
 <template>
   <section class="card demo-panel">
@@ -14,14 +71,24 @@
           Готовый сценарий
         </label>
 
-        <select id="demo-scenario" disabled>
-          <option>Исходная заявка — 9 из 10</option>
+        <select
+          id="demo-scenario"
+          :value="scenario"
+          @change="onScenarioChange"
+        >
+          <option
+            v-for="option in scenarios"
+            :key="option.id"
+            :value="option.id"
+          >
+            {{ option.label }}
+          </option>
         </select>
 
         <button
           class="demo-button secondary"
           type="button"
-          disabled
+          @click="emit('reset')"
         >
           Сбросить состояние
         </button>
@@ -32,17 +99,43 @@
           Имитация событий
         </label>
 
-        <select id="demo-event" disabled>
-          <option>Выберите событие</option>
+        <select
+          id="demo-event"
+          v-model="selectedEventId"
+          :disabled="availableEvents.length === 0"
+        >
+          <option value="" disabled>
+            {{
+              availableEvents.length
+                ? 'Выберите событие'
+                : 'Нет доступных событий'
+            }}
+          </option>
+
+          <option
+            v-for="option in availableEvents"
+            :key="option.id"
+            :value="option.id"
+          >
+            {{ option.label }}
+          </option>
         </select>
 
         <button
           class="demo-button primary"
           type="button"
-          disabled
+          :disabled="!selectedEvent"
+          @click="executeEvent"
         >
           Выполнить событие
         </button>
+
+        <p
+          v-if="order.status === 'customer_decision'"
+          class="event-note"
+        >
+          Для продолжения необходимо решение покупателя.
+        </p>
       </div>
     </div>
 
@@ -144,6 +237,11 @@
 
 .demo-note {
   margin-top: 16px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.event-note {
   color: var(--color-muted);
   font-size: 12px;
 }

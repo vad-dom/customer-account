@@ -7,9 +7,27 @@ import OrderSummary from './components/OrderSummary.vue'
 import OrderItems from './components/OrderItems.vue'
 import PayerDetails from './components/PayerDetails.vue'
 import DemoPanel from './components/DemoPanel.vue'
+import { createScenario } from './data/scenarios'
+import type { ScenarioId } from './data/scenarios'
+import type { OrderEvent } from './domain/types'
+import { applyOrderEvent } from './domain/transitions'
 
 const order = ref(createInitialOrder())
 
+const selectedScenario = ref<ScenarioId>('initial')
+
+function selectScenario(id: ScenarioId) {
+  order.value = createScenario(id)
+  selectedScenario.value = id
+}
+
+function resetOrder() {
+  selectScenario('initial')
+}
+
+function handleOrderEvent(event: OrderEvent) {
+  order.value = applyOrderEvent(order.value, event)
+}
 </script>
 
 <template>
@@ -29,11 +47,11 @@ const order = ref(createInitialOrder())
       </p>
     </div>
 
-
     <div class="order-layout">
       <OrderStatus
         class="status-section"
         :order="order"
+        @apply-event="handleOrderEvent"
       />
 
       <div class="order-sidebar">
@@ -54,7 +72,14 @@ const order = ref(createInitialOrder())
       />
     </div>
 
-    <DemoPanel class="demo-section" />
+    <DemoPanel
+      class="demo-section"
+      :scenario="selectedScenario"
+      :order="order"
+      @select-scenario="selectScenario"
+      @apply-event="handleOrderEvent"
+      @reset="resetOrder"
+    />
   </main>
 </template>
 

@@ -1,13 +1,27 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { OrderState, OrderStatus } from '../domain/types'
+import type { OrderState, OrderStatus, OrderEvent } from '../domain/types'
 import { calculateMatchingProgress } from '../domain/calculations'
 import OrderTimeline from './OrderTimeline.vue'
 
 const props = defineProps<{
   order: OrderState
 }>()
+
+const emit = defineEmits<{
+  'apply-event': [event: OrderEvent]
+}>()
+
+const canAcceptPartial = computed(() =>
+  props.order.status === 'customer_decision' &&
+  props.order.items.some(
+    (item) =>
+      item.status === 'matched' ||
+      item.status === 'ordered' ||
+      item.status === 'received',
+  ),
+)
 
 const statusInfo: Record<
   OrderStatus,
@@ -146,6 +160,33 @@ const showProgress = computed(() =>
       <p>{{ info.action }}</p>
     </div>
 
+    <div
+      v-if="order.status === 'customer_decision'"
+      class="customer-actions"
+    >
+      <button
+        class="customer-button accept-button"
+        type="button"
+        :disabled="!canAcceptPartial"
+        @click="emit('apply-event', { type: 'accept_partial' })"
+      >
+        Продолжить без недоступных товаров
+      </button>
+
+      <p v-if="!canAcceptPartial" class="customer-action-note">
+        Доступных товаров не осталось.
+        Частичное выполнение заявки невозможно.
+      </p>
+
+      <button
+        class="customer-button cancel-button"
+        type="button"
+        @click="emit('apply-event', { type: 'cancel_order' })"
+      >
+        Отменить всю заявку
+      </button>
+    </div>
+
     <OrderTimeline
       :status="order.status"
       :payment-status="order.paymentStatus"
@@ -221,5 +262,53 @@ const showProgress = computed(() =>
 .action-neutral {
   background: var(--color-background);
   color: var(--color-muted);
+}
+
+.customer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.customer-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.accept-button {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.accept-button:not(:disabled):hover {
+  background: var(--color-accent-hover);
+}
+
+.accept-button:disabled {
+  background: var(--color-border);
+  color: var(--color-muted);
+}
+
+.cancel-button {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.cancel-button:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.customer-action-note {
+  color: var(--color-muted);
+  font-size: 12px;
 }
 </style>
