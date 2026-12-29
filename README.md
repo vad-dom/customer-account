@@ -11,6 +11,7 @@
 ## Технологический стек
 
 **Vue 3, Vite, TypeScript, CSS**. 
+
 Обоснование выбора технологий — в [TECHNICAL-NOTES.md](TECHNICAL-NOTES.md).
 
 ## Требования к ПО
